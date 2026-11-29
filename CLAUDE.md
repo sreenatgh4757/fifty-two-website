@@ -12,6 +12,7 @@ A **mobile-only, app-style website** for **Fifty-Two**, a café, bar and lounge 
 - It keeps **Fifty-Two's own brand**. Do **not** copy Starbucks' green, siren logo or exact layouts.
 - Design at **390 × 844** (iPhone 14). On bigger screens the app is a centred 480px column.
 - One static page: `index.html` plus `img/`. No build step, no framework.
+- **`mobile/`** holds the React Native (Expo) version: iPhone, Android and web from one codebase, same brand, data and 3D story. See `mobile/README.md`. Menu data, hours and shop facts are duplicated in `mobile/src/data/menu.ts` and `mobile/src/lib/hours.ts`: change both when the owner confirms them.
 
 ## 2. Run it locally
 

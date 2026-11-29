@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Fifty-Two",
+    "slug": "fifty-two",
+    "description": "Fifty-Two, 52 St Swithun's Road, Bournemouth. All day breakfast, Bad Hand Coffee, bar, café and lounge.",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "fiftytwo",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fiftytwo.cafe"
+    },
+    "android": {
+      "package": "com.fiftytwo.cafe",
+      "adaptiveIcon": {
+        "backgroundColor": "#24170F",
+        "foregroundImage": "./assets/images/adaptive-foreground.png",
+        "monochromeImage": "./assets/images/adaptive-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Fifty-Two Café",
+      "shortName": "Fifty-Two",
+      "themeColor": "#FFFFFF",
+      "backgroundColor": "#F6F3EF"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-mark.png",
+          "imageWidth": 104
+        }
+      ],
+      "expo-video",
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
