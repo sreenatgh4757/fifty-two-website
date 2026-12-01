@@ -39,9 +39,10 @@ await page.evaluate(() => localStorage.setItem('f52-order', JSON.stringify({ ver
   { key: 'gone', id: 'not-on-menu', extras: [], qty: 3, t: 2 },
 ] } })));
 await page.reload();
-await page.getByText('What can we get you today?').waitFor({ timeout: 20000 });
+await page.getByText('See the menu').waitFor({ timeout: 20000 });
 await page.waitForTimeout(800);
-ok('home renders', (await text()).includes('Coffee with character'));
+ok('home renders the film hero with a time-of-day greeting', /Good (morning|afternoon|evening)./.test(await text()) && (await text()).includes('character.') && (await page.$('video')) !== null);
+ok('home has no search bar', !(await text()).includes('Search coffee'));
 ok('stale order cleaned (badge shows 1)', /Order, 1 items/.test(await page.evaluate(() => [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join('|'))));
 ok('home: no sideways scroll', (await overflow()) <= 390, 'scrollWidth=' + await overflow());
 await shot('home');
@@ -95,7 +96,7 @@ await shot('visit');
 // unknown item id falls back to home
 await page.goto(BASE + '/item/nope');
 await page.waitForTimeout(1500);
-ok('unknown item falls back to Home', (await text()).includes('What can we get you today?'));
+ok('unknown item falls back to Home', (await text()).includes('See the menu'));
 
 // 3D story
 await page.goto(BASE + '/story');

@@ -1,12 +1,15 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { useCallback, useEffect, useState } from 'react';
-import { Animated, Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useCallback, useState } from 'react';
+import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { AddControl } from '@/components/AddControl';
+import { CinemaHero } from '@/components/home/CinemaHero';
+import { HomeHeader } from '@/components/home/HomeHeader';
+import { RevealText } from '@/components/home/RevealText';
 import { Button } from '@/components/Button';
 import { CartBar } from '@/components/CartBar';
 import { Icon, Mark52 } from '@/components/Icon';
@@ -20,11 +23,8 @@ import { useShopStatus } from '@/lib/useStatus';
 import { addedHaptic, useFeedback } from '@/store/feedback';
 import { selectQtyOf, useOrder } from '@/store/order';
 import { color, font, radius, shadow, space } from '@/theme';
-import { NATIVE_DRIVER } from '@/lib/motion';
 
 const P = {
-  cup: require('@/assets/photos/cup.png'),
-  poster: require('@/assets/photos/inside-poster.webp'),
   beans: require('@/assets/photos/beans.webp'),
   neon: require('@/assets/photos/neon.webp'),
   shopfront: require('@/assets/photos/shopfront.webp'),
@@ -47,31 +47,25 @@ const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: {
 
 export default function Home() {
   const { status, greeting } = useShopStatus();
+  const { height: vh } = useWindowDimensions();
+  const heroH = Math.max(640, Math.round(vh * 0.94));
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(e => { scrollY.value = e.contentOffset.y; });
   const sig = BY_ID.full;
+  const [coffeeY, setCoffeeY] = useState(0); // where the coffee section sits in the page, for the word reveal
+
+  // Light status bar over the film, dark once the white page takes over (and on every other tab).
+  const [overFilm, setOverFilm] = useState(true);
+  useAnimatedReaction(() => scrollY.value < heroH - 60, (now, before) => { if (now !== before) scheduleOnRN(setOverFilm, now); }, [heroH]);
+  useFocusEffect(useCallback(() => {
+    setStatusBarStyle(overFilm ? 'light' : 'dark');
+    return () => setStatusBarStyle('dark');
+  }, [overFilm]));
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 96 }} showsVerticalScrollIndicator={false}>
-        <View style={styles.top}>
-          <View style={styles.brand} accessible accessibilityLabel="Fifty-Two">
-            <Mark52 size={34} />
-            <T variant="label" style={styles.wordmark}>FIFTY-TWO</T>
-          </View>
-          <Tap onPress={() => router.navigate('/visit')} accessibilityRole="link" accessibilityHint="Opens opening hours">
-            <StatusPill status={status} />
-          </Tap>
-        </View>
-
-        <View style={styles.wrap}>
-          <T variant="display" accessibilityRole="header">{greeting}</T>
-          <T tone={color.ink2} style={{ marginTop: 2 }}>What can we get you today?</T>
-          <Tap style={styles.search} pressedScale={0.99} accessibilityRole="search" accessibilityLabel="Search the menu"
-            onPress={() => router.navigate({ pathname: '/menu', params: { focus: String(Date.now()) } })}>
-            <Icon name="search" color={color.copper} />
-            <T tone={color.ink3}>Search coffee, breakfast, tea…</T>
-          </Tap>
-          <Hero />
-        </View>
+    <View style={styles.screen}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 96 }} showsVerticalScrollIndicator={false}>
+        <CinemaHero height={heroH} scrollY={scrollY} status={status} greeting={greeting} />
 
         <SectionHead title="What are you in the mood for?" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hrow}>
@@ -119,23 +113,16 @@ export default function Home() {
           </Tap>
         </View>
 
-        <View style={[styles.wrap, { marginTop: 18 }]}>
-          <StepInside />
-        </View>
-
-        <View style={[styles.wrap, { marginTop: 18 }]}>
-          <View style={styles.partner}>
-            <Image source={P.beans} style={{ width: '100%', aspectRatio: 16 / 10 }} contentFit="cover" accessibilityLabel="Bags of Bad Hand Coffee Shaka blend on the Fifty-Two counter" />
-            <View style={{ padding: 20, gap: 6 }}>
-              <T variant="heading">Roasted down the road by Bad Hand Coffee</T>
-              <T variant="small" tone={color.ink2} style={{ fontSize: 14 }}>Our house espresso is Shaka, hand roasted in Bournemouth. It tastes of:</T>
-              <View style={styles.notes}>
-                {['Chocolate', 'Orange', 'Molasses'].map(n => (
-                  <View key={n} style={styles.chip}><T variant="meta" tone={color.espresso} style={{ fontSize: 12.5 }}>{n}</T></View>
-                ))}
-              </View>
-            </View>
-          </View>
+        <View style={[styles.wrap, { marginTop: 44 }]} onLayout={e => setCoffeeY(e.nativeEvent.layout.y)}>
+          <T variant="label" tone={color.copper} style={{ marginBottom: 10 }}>Our coffee</T>
+          <RevealText
+            scrollY={scrollY}
+            viewport={vh}
+            offsetY={coffeeY}
+            accent={['Shaka', 'chocolate', 'orange', 'molasses']}
+            text="Our house espresso is Shaka, hand roasted down the road by Bad Hand Coffee. It tastes of chocolate, orange and molasses, and it goes into every flat white we pour."
+          />
+          <Image source={P.beans} style={styles.beans} contentFit="cover" accessibilityLabel="Bags of Bad Hand Coffee Shaka blend on the Fifty-Two counter" />
         </View>
 
         <SectionHead title="Inside Fifty-Two" link="/visit" linkLabel="Find us" />
@@ -183,41 +170,13 @@ export default function Home() {
             <T variant="meta" tone={color.ink3} style={{ textAlign: 'center' }}>Coffee by Bad Hand Coffee. Prices may change, so please check in store.</T>
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      <HomeHeader scrollY={scrollY} switchAt={heroH - 70} status={status} />
       <CartBar />
-    </SafeAreaView>
-  );
-}
-
-/** The one orchestrated motion on Home: the cup floats gently, like the steam above it. */
-function Hero() {
-  const reduce = useReducedMotion();
-  const [t] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (reduce) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(t, { toValue: 1, duration: 3000, useNativeDriver: NATIVE_DRIVER }),
-      Animated.timing(t, { toValue: 0, duration: 3000, useNativeDriver: NATIVE_DRIVER }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [reduce, t]);
-
-  return (
-    <View style={styles.hero}>
-      <Animated.View style={[styles.cupWrap, { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '1.5deg'] }) }] }]}>
-        <Image source={P.cup} style={{ width: 154, height: 232 }} contentFit="contain" accessibilityLabel="The Fifty-Two kraft takeaway cup" />
-      </Animated.View>
-      <View style={{ maxWidth: '58%', gap: 8 }}>
-        <T variant="small" tone={color.copperHi} style={{ fontFamily: font.semibold }}>Coffee by Bad Hand</T>
-        <T variant="title" tone="#fff" style={{ fontSize: 25, lineHeight: 29 }}>Coffee with character</T>
-        <T variant="small" tone="rgba(255,255,255,.82)">Our flat white, made with the Shaka house blend.</T>
-        <T variant="label" tone={color.copperHi} style={{ fontSize: 15 }}>Flat white, {money(BY_ID.flatwhite.price!)}</T>
-      </View>
-      <Button label="Order a flat white" kind="light" onPress={() => openItem('flatwhite')} style={{ alignSelf: 'flex-start', marginTop: 18 }} />
     </View>
   );
 }
+
 
 function PickCard({ item }: { item: Item }) {
   const qty = useOrder(selectQtyOf(item.id));
@@ -248,38 +207,12 @@ function PickCard({ item }: { item: Item }) {
   );
 }
 
-function StepInside() {
-  const reduce = useReducedMotion();
-  const player = useVideoPlayer(require('@/assets/photos/inside.mp4'), p => { p.loop = true; p.muted = true; });
-  // Only play while Home is on screen, and never when the person prefers reduced motion.
-  useFocusEffect(useCallback(() => {
-    if (!reduce) player.play();
-    return () => player.pause();
-  }, [player, reduce]));
-
-  return (
-    <Tap style={styles.vcard} pressedScale={0.985} onPress={() => router.navigate('/visit')} accessibilityRole="link" accessibilityLabel="Step inside Fifty-Two. Opens Find us">
-      <Image source={P.poster} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} pointerEvents="none" />
-      <View style={[StyleSheet.absoluteFill, styles.vshade]} />
-      <View style={styles.vlabel}><T variant="meta" tone="#fff">Step inside</T></View>
-      <View style={styles.vcap}>
-        <T variant="title" tone="#fff">52 St Swithun&apos;s Road</T>
-        <T variant="small" tone="rgba(255,255,255,.85)">A bar, café and lounge. The number on the door is the name on the cup.</T>
-      </View>
-    </Tap>
-  );
-}
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   wrap: { paddingHorizontal: space.gutter },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.gutter, minHeight: 60 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   wordmark: { fontFamily: font.bold, fontSize: 16, letterSpacing: 3.2 },
-  search: { marginTop: 16, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: color.bg2 },
-  hero: { marginTop: 18, borderRadius: radius.xl, backgroundColor: color.espresso, minHeight: 250, padding: 22, overflow: 'hidden', justifyContent: 'space-between' },
-  cupWrap: { position: 'absolute', right: -4, bottom: -16 },
   hrow: { paddingHorizontal: space.gutter, gap: 10, paddingBottom: 6 },
   cat: { width: 78, alignItems: 'center', gap: 8 },
   sig: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 16, borderRadius: radius.lg, backgroundColor: '#fff', borderWidth: 1, borderColor: color.line, ...shadow },
@@ -289,13 +222,7 @@ const styles = StyleSheet.create({
   story: { borderRadius: radius.xl, backgroundColor: '#1C120C', padding: 22, minHeight: 210, justifyContent: 'flex-end', gap: 8, overflow: 'hidden' },
   storyBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, minHeight: 48, paddingLeft: 8, paddingRight: 20, borderRadius: 999, backgroundColor: color.copper },
   play: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center', justifyContent: 'center' },
-  vcard: { borderRadius: radius.xl, overflow: 'hidden', aspectRatio: 4 / 5, backgroundColor: '#2a1d15' },
-  vshade: { backgroundColor: 'rgba(17,10,6,.28)' },
-  vlabel: { position: 'absolute', top: 16, left: 16, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: 'rgba(0,0,0,.45)' },
-  vcap: { position: 'absolute', left: 20, right: 20, bottom: 20, gap: 6 },
-  partner: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg2 },
-  notes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: color.tint },
+  beans: { width: '100%', aspectRatio: 16 / 10, borderRadius: radius.xl, marginTop: 22, backgroundColor: '#EEE7E0' },
   gimg: { width: 236, height: 296, borderRadius: radius.lg, backgroundColor: '#EEE7E0' },
   neon: { borderRadius: radius.xl, overflow: 'hidden', minHeight: 300, padding: 22, justifyContent: 'flex-end' },
   neonShade: { backgroundColor: 'rgba(17,12,9,.55)' },

@@ -66,6 +66,17 @@ const tex = await page.evaluate(async () => {
 });
 for (const [name, url] of Object.entries(tex)) await writeFile(out('story', name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
 
+/* 2b. film grain for the cinematic home hero: soft monochrome noise, tiled at runtime */
+const grain = await page.evaluate(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), img = g.createImageData(256, 256);
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 40 + r() * 60; }
+  g.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+});
+await writeFile(out('images', 'grain.png'), Buffer.from(grain.split(',')[1], 'base64'));
+
 /* 3. app icon, Android adaptive icon, splash mark and favicon from the "52" mark */
 const MARK = '<circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="5"/><path d="M59 33 41 34l-4 22c9-7 26-6 26 8 0 14-17 18-28 9M67 47c2-10 20-13 21-1 1 11-13 21-23 34l28-2" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
 async function icon(file, size, bg, color, scale) {

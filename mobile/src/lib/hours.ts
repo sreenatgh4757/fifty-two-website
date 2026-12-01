@@ -45,5 +45,6 @@ export function shopStatus(now = new Date()): Status {
 
 export function greeting(now = new Date()) {
   const { hour } = londonNow(now);
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  // Morning from 5am, afternoon from noon, evening from 5pm (and through the small hours).
+  return hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
 }
