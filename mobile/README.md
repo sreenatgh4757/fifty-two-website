@@ -13,6 +13,7 @@ npx expo start          # then press w for web, or scan the QR code with the Exp
 
 - **On your phone:** install **Expo Go** (App Store / Play Store), make sure the phone and computer are on the same Wi-Fi, and scan the QR code.
 - **Web build:** `npx expo export --platform web` writes a static site to `dist/`. Any static host works (Netlify, Vercel, S3 + CloudFront). It is a single-page app, so the host must serve `index.html` for unknown paths.
+- **Live site (GitHub Pages):** `bash tools/deploy-pages.sh` builds the web app and publishes it to https://sreenatgh4757.github.io/fifty-two-website/ (about a minute after the push).
 - **Store builds:** `npx eas-cli@latest build` (needs an Expo account and Apple / Google developer accounts).
 
 ## Checks
